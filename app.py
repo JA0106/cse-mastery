@@ -8,7 +8,9 @@ LESSONS = {x['id']:x for x in DATA['lessons']}
 INDEX = (ROOT/'index.html').read_bytes()
 PASSWORD = os.environ.get('SITE_PASSWORD','')
 KEY = os.environ.get('GROQ_API_KEY','').strip()
-MODEL = 'openai/gpt-oss-120b'
+MODEL = os.environ.get('GROQ_MODEL','openai/gpt-oss-120b').strip()
+if MODEL not in ('openai/gpt-oss-120b','openai/gpt-oss-20b'):
+    raise RuntimeError('GROQ_MODEL must be openai/gpt-oss-120b or openai/gpt-oss-20b.')
 YOUTUBE = os.environ.get('YOUTUBE_API_KEY','').strip()
 ORIGIN = (os.environ.get('SITE_ORIGIN') or os.environ.get('RENDER_EXTERNAL_URL') or '').rstrip('/')
 LOCK = threading.Lock()
@@ -40,7 +42,7 @@ def acquire(kind):
         q.append(now); ACTIVE[kind]=True; return True
 
 def fetch_json(url, payload=None, headers=None, timeout=40):
-    req=urllib.request.Request(url,data=None if payload is None else json.dumps(payload).encode(),headers=headers or {})
+    req=urllib.request.Request(url,data=None if payload is None else json.dumps(payload).encode(),headers={'User-Agent':'CSE-Mastery/1.1',**(headers or {})})
     with urllib.request.urlopen(req,timeout=timeout) as res:
         return json.loads(res.read(2_000_000))
 
@@ -101,6 +103,25 @@ def application(env,start):
     except (ValueError,TypeError,KeyError,AttributeError):return reply('400 Bad Request',{'error':'Invalid request data.'})
     except urllib.error.HTTPError as e:
         if e.code==429:return reply('429 Too Many Requests',{'error':'Provider free quota or rate limit reached. Try again later or use the offline reviewer.'})
+        # Display only recognized codes, never raw provider messages or credentials.
+        if kind=='chat':
+            try:
+                detail=json.loads(e.read(16384)).get('error',{})
+                code=detail.get('code','') if isinstance(detail,dict) else ''
+            except Exception:
+                code=''
+            hints={
+                'model_permission_blocked_org':'Enable the selected model in Groq organization settings.',
+                'model_permission_blocked_project':'Enable the selected model in Groq project settings.',
+                'model_terms_required':'Review the model terms in the Groq console.',
+                'model_not_found':'Check GROQ_MODEL and your account model access.',
+                'model_decommissioned':'Select a supported model.',
+                'invalid_api_key':'Check GROQ_API_KEY in Render.',
+            }
+            if code in hints:
+                return reply('502 Bad Gateway',{'error':f'Groq HTTP {e.code} ({code}). {hints[code]}'})
+            if e.code==403:
+                return reply('502 Bad Gateway',{'error':'Groq HTTP 403 (no recognized error code). Check project permissions and the Groq request logs; a provider network restriction is also possible.'})
         return reply('502 Bad Gateway',{'error':f'Provider returned HTTP {e.code}. Check your free account, API key and model access.'})
     except Exception:return reply('502 Bad Gateway',{'error':'Provider unavailable or no usable answer returned. Try again later.'})
     finally:
