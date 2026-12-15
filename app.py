@@ -1,4 +1,4 @@
-"""Single-user CSE Mastery WSGI service. Deploy behind HTTPS with Gunicorn."""
+"""CSE Mastery WSGI service. Optional Firebase Google accounts; legacy private mode otherwise."""
 import base64, hmac, html, json, os, pathlib, re, threading, time, logging
 import urllib.request, urllib.error, urllib.parse
 from collections import deque
@@ -7,6 +7,20 @@ DATA = json.loads((ROOT/'data.json').read_text(encoding='utf-8'))
 LESSONS = {x['id']:x for x in DATA['lessons']}
 INDEX = (ROOT/'index.html').read_bytes()
 MATH = (ROOT/'mathjax.js').read_bytes()
+ACCOUNTS = (ROOT/'accounts.js').read_bytes()
+CONFIG = {}
+if os.environ.get('FIREBASE_CONFIG','').strip():
+    raw = json.loads(os.environ['FIREBASE_CONFIG'])
+    if not isinstance(raw,dict) or not all(isinstance(raw.get(k),str) and raw[k] for k in ('apiKey','authDomain','projectId','appId')):
+        raise RuntimeError('FIREBASE_CONFIG must contain the Firebase web app configuration.')
+    if not re.fullmatch(r'[a-z0-9][a-z0-9-]{3,62}',raw['projectId']) or raw['authDomain'] != raw['projectId']+'.firebaseapp.com':
+        raise RuntimeError('Use the default Firebase project authDomain.')
+    CONFIG = {k:raw[k] for k in ('apiKey','authDomain','projectId','appId','storageBucket','messagingSenderId','measurementId') if isinstance(raw.get(k),str)}
+    from google.oauth2 import id_token
+    from google.auth.transport.requests import Request
+AI_ALLOWED = {x.strip().lower() for x in os.environ.get('AI_ALLOWED_EMAILS','').split(',') if x.strip()}
+USER_LIMIT = max(1,min(100,int(os.environ.get('AI_USER_DAILY_LIMIT','10'))))
+USER_HISTORY = {}
 LOG = logging.getLogger('cse')
 PASSWORD = os.environ.get('SITE_PASSWORD','')
 KEY = os.environ.get('GROQ_API_KEY','').strip()
@@ -19,7 +33,7 @@ LOCK = threading.Lock()
 HISTORY = {'chat':deque(), 'videos':deque()}
 LIMITS = {'chat': max(1,min(100,int(os.environ.get('AI_DAILY_LIMIT','30')))), 'videos':60}
 ACTIVE = {'chat':False,'videos':False}
-if len(PASSWORD)<16: raise RuntimeError('Set SITE_PASSWORD to a unique password of at least 16 characters.')
+if not CONFIG and len(PASSWORD)<16: raise RuntimeError('Set SITE_PASSWORD to a unique password of at least 16 characters.')
 if not ORIGIN or not (ORIGIN.startswith('https://') or re.fullmatch(r'http://(?:127\.0\.0\.1|localhost):\d+',ORIGIN)):
     raise RuntimeError('Set SITE_ORIGIN to the exact HTTPS site origin (or use RENDER_EXTERNAL_URL).')
 
@@ -36,11 +50,33 @@ def authorized(env):
         return hmac.compare_digest(decoded,('student:'+PASSWORD).encode('utf-8'))
     except (ValueError,TypeError): return False
 
-def acquire(kind):
+def identity(env):
+    if not CONFIG: return {'sub':'student'} if authorized(env) else None
+    value=env.get('HTTP_AUTHORIZATION','')
+    if not value.startswith('Bearer ') or len(value)>8192: return None
+    try:
+        claims=id_token.verify_firebase_token(value[7:],Request(),audience=CONFIG['projectId'])
+        if (claims.get('iss')!='https://securetoken.google.com/'+CONFIG['projectId'] or not isinstance(claims.get('sub'),str) or not 1<=len(claims['sub'])<=128 or
+            claims.get('firebase',{}).get('sign_in_provider')!='google.com' or claims.get('email_verified') is not True or
+            not isinstance(claims.get('auth_time'),(int,float)) or claims['auth_time']>time.time()+60): return None
+        if AI_ALLOWED and claims.get('email','').lower() not in AI_ALLOWED: return None
+        return claims
+    except Exception as e:
+        LOG.info('Account verification failed: %s',type(e).__name__)
+        return None
+
+def acquire(kind,uid='student'):
     with LOCK:
         now=time.monotonic(); q=HISTORY[kind]
         while q and now-q[0]>=86400: q.popleft()
         if ACTIVE[kind] or len(q)>=LIMITS[kind] or (q and now-q[-1]<(7 if kind=='chat' else 3)): return False
+        if CONFIG and kind=='chat':
+            for key in list(USER_HISTORY):
+                if not USER_HISTORY[key] or now-USER_HISTORY[key][-1]>=86400: del USER_HISTORY[key]
+            uq=USER_HISTORY.setdefault(uid,deque())
+            while uq and now-uq[0]>=86400: uq.popleft()
+            if len(uq)>=USER_LIMIT:return False
+            uq.append(now)
         q.append(now); ACTIVE[kind]=True; return True
 
 def fetch_json(url, payload=None, headers=None, timeout=40):
@@ -83,13 +119,19 @@ def application(env,start):
     def reply(status,obj,extra=()):return response(start,status,obj,extra)
     path=env.get('PATH_INFO',''); method=env.get('REQUEST_METHOD','GET')
     if path=='/health' and method=='GET':return reply('200 OK',{'ok':True})
-    if not authorized(env):return reply('401 Unauthorized',{'error':'Sign in as student.'},[('WWW-Authenticate','Basic realm="CSE Mastery", charset="UTF-8"')])
+    if not CONFIG and not authorized(env):return reply('401 Unauthorized',{'error':'Sign in as student.'},[('WWW-Authenticate','Basic realm="CSE Mastery", charset="UTF-8"')])
     if method=='GET':
         if path in ('/','/index.html'):return reply('200 OK',INDEX)
         if path=='/mathjax.js':return response(start,'200 OK',MATH,content_type='application/javascript; charset=utf-8')
-        if path=='/api/status':return reply('200 OK',{'enabled':bool(KEY),'youtube':bool(YOUTUBE)})
+        if path=='/accounts.js':return response(start,'200 OK',ACCOUNTS,content_type='application/javascript; charset=utf-8')
+        if path=='/api/config':return reply('200 OK',{'firebase':CONFIG or None})
+        if path=='/api/status':
+            user=identity(env)
+            return reply('200 OK',{'enabled':bool(KEY and user),'youtube':bool(YOUTUBE and user)})
         return reply('404 Not Found',{'error':'Not found'})
     if method!='POST' or path not in ('/api/chat','/api/videos'):return reply('404 Not Found',{'error':'Not found'})
+    user=identity(env)
+    if not user:return reply('401 Unauthorized',{'error':'Sign in to use this feature.'})
     if env.get('HTTP_ORIGIN')!=ORIGIN:return reply('403 Forbidden',{'error':'Open your study website directly and try again.'})
     if env.get('CONTENT_TYPE','').split(';')[0].lower()!='application/json':return reply('415 Unsupported Media Type',{'error':'Please refresh the page and try again.'})
     kind='chat' if path=='/api/chat' else 'videos'
@@ -102,7 +144,7 @@ def application(env,start):
         obj=json.loads(env['wsgi.input'].read(size))
         if not isinstance(obj,dict):raise ValueError()
     except (ValueError,TypeError):return reply('400 Bad Request',{'error':'Please refresh the page and try again.'})
-    if not acquire(kind):return reply('429 Too Many Requests',{'error':'Request limit reached or a request is already running. Wait before retrying.'})
+    if not acquire(kind,user['sub']):return reply('429 Too Many Requests',{'error':'Request limit reached or a request is already running. Wait before retrying.'})
     try:
         return reply('200 OK',chat(obj) if kind=='chat' else videos(obj))
     except (ValueError,TypeError,KeyError,AttributeError):return reply('400 Bad Request',{'error':'Please refresh the page and try again.'})

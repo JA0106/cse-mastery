@@ -1,21 +1,49 @@
-# CSE Mastery — Free Hosted Edition
+# CSE Mastery — Accounts & Study Reminders
 
-Personal Quiet Yellow CSE Professional reviewer, 24 lessons and 1,058 questions, video library, and real AI tutor via Groq. No paid fallback is configured. Keep both accounts on their free plans and do not add a payment method. Free quotas and availability may change. Educational material is unchanged and is not independently fact-checked or CSC-accredited.
+This is a complete replacement package for the hosted CSE Mastery site. It retains the Quiet Yellow UI, local reviewer, video library, Groq AI, MathJax, and dialogs. Upload all files at the repository root, not the ZIP itself. Do not upload secrets or change existing Groq credentials. Export your browser progress before updating (Settings → Export progress). Keep the same Render URL.
 
-## Setup (no code editing)
-1. Extract this ZIP. Create a private GitHub repository at https://github.com/new and upload the extracted files to its root. Do not upload secrets.
-2. Sign into https://console.groq.com/keys and create a key on the Free plan. Do not upgrade or enable billing. Verify model access and limits at https://console.groq.com/settings/limits (or the Limits tab in your console). The fixed model is openai/gpt-oss-120b.
-3. Open https://dashboard.render.com/ and choose New > Web Service. Connect your private repo. Select Python runtime and Free instance. Use build command `pip install -r requirements.txt` and start command `gunicorn --workers 1 --threads 4 --timeout 90 --bind 0.0.0.0:$PORT app:application`. Health check path: `/health`. Alternatively use the included render.yaml Blueprint if the dashboard supports it. Do not add a card, paid disk, paid database, or paid workspace plan. If account verification requires payment details, stop rather than enable billing.
-4. Set environment variables in Render (not GitHub): SITE_PASSWORD = unique random password of at least 16 characters; GROQ_API_KEY = your private free key; AI_DAILY_LIMIT = 30. Optional YOUTUBE_API_KEY = a key restricted to YouTube Data API v3; keep its project on no-billing usage. Video search links work without it. Render supplies RENDER_EXTERNAL_URL; if needed set SITE_ORIGIN to the exact HTTPS origin without a trailing slash.
-5. Deploy. Open the free onrender.com HTTPS address. Login username: student; password: your SITE_PASSWORD. Open AI tutor and send a test question. A configured status alone is not a successful API call. Do not share your API key or password.
-6. Export progress from the previous offline website and import into the hosted app. Browser storage is per device/origin; no cloud sync. Export backups regularly.
+## 1. Update the existing site
 
-## Free limits and privacy
-- Render Free has 750 instance hours per workspace/month, sleeps after 15 idle minutes and may take around a minute to restart. Free services may be suspended if quotas run out when no payment method is attached. See https://render.com/docs/free.
-- Groq free limits vary by account and may change. As checked 2026-12-15, the public table lists 100 requests/day, 10/minute, 8K tokens/minute and 200K tokens/day for GPT-OSS 120B. See https://console.groq.com/docs/rate-limits. The app defaults to 30 requests per rolling 24 hours, one concurrent request, at least 7 seconds between calls. Local counters reset on restart; provider quota is authoritative. No automatic upgrade or fallback to a paid endpoint. Keep your accounts on Free.
-- The tutor sends recent chat, selected reviewer content and aggregate practice scores to Groq. Do not enter private personal details. AI can make errors; verify facts and calculations. If quota runs out, use built-in lessons and practice. The separate offline HTML can be used independently.
-- Password protection uses HTTPS Basic authentication intended for one person; no external security audit. Browser credential caching varies. Close the private browser session to sign out. API keys stay server-side; API POSTs require exact same origin. Never expose secrets in HTML or repository.
-- Facebook public embeds depend on permissions; video discovery uses search links unless optional YouTube API is configured.
+Extract the ZIP and upload all files to the root of the existing GitHub repository, replacing matching files. Commit changes. Render should deploy automatically; otherwise choose Manual Deploy → Deploy latest commit. Keep the existing build and start commands:
 
-## Optional local test
-Use Python 3.10+ on Linux/macOS or WSL. Install requirements, set SITE_PASSWORD, SITE_ORIGIN=http://127.0.0.1:8765 and optional GROQ_API_KEY; run `gunicorn --workers 1 --threads 4 --bind 127.0.0.1:8765 app:application`.
+- Build: `pip install -r requirements.txt`
+- Start: `gunicorn --workers 1 --threads 4 --timeout 90 --bind 0.0.0.0:$PORT app:application`
+
+Keep `GROQ_API_KEY`, `SITE_PASSWORD` (16+ characters), `AI_DAILY_LIMIT=30`, optional `GROQ_MODEL` and `YOUTUBE_API_KEY` unchanged. `RENDER_EXTERNAL_URL` normally supplies the origin; if not, set `SITE_ORIGIN` to the exact HTTPS origin, no trailing slash. Stay on Render Free and Groq Free; do not enable paid billing. Without Firebase config the site remains in its existing private password mode and all the chat/reminder improvements work.
+
+## 2. Free Google sign-in and cloud progress (optional activation)
+
+1. Visit https://console.firebase.google.com/ and create a project. Decline Analytics if not needed. Keep the **Spark** no-cost plan; do not link a billing account or start a paid/trial upgrade. Firebase Authentication with Google and Firestore have free allowances; availability and quotas may change.
+2. Project Overview → Add app → Web (`</>` icon), register a web app, e.g. CSE Mastery. Do not enable Firebase Hosting; Render already hosts the site. Copy the `firebaseConfig` values (not the `const firebaseConfig =` code). You will use JSON with quoted keys. Use default `authDomain`, typically `<projectId>.firebaseapp.com`.
+3. Build → Authentication → Get started → Sign-in method → Google → Enable. Choose your support email and Save. Authentication → Settings → Authorized domains → Add your Render hostname, e.g. `cse-mastery.onrender.com` (no `https://`, no slash; use your actual hostname). Keep Firebase's default authorized domains. Use a normal browser, allow the sign-in popup.
+4. Build → Firestore Database → Create database → Standard edition (if prompted) → select a supported location → Start in production mode. Do not enable billing. On Firestore's Rules tab replace all rules with the contents of `firestore.rules` from this package and Publish. These deny access to other users' progress, deny listing, and allow only the user's own progress document with sequential revisions. **Do this before enabling Firebase on Render.** Do not use test-mode/open rules.
+5. Render → your existing service → Environment → Add environment variable `FIREBASE_CONFIG`. Paste the actual configuration as JSON on one line. Example (replace every example value with your own):
+
+```json
+{"apiKey":"YOUR_FIREBASE_WEB_API_KEY","authDomain":"YOUR_PROJECT_ID.firebaseapp.com","projectId":"YOUR_PROJECT_ID","appId":"YOUR_WEB_APP_ID","messagingSenderId":"YOUR_SENDER_ID","storageBucket":"YOUR_BUCKET"}
+```
+
+The four required keys are apiKey, authDomain, projectId and appId. The others are optional. This is the public web-app configuration, not an admin service-account key. **Never create or upload a service account private key.** Keep Groq and YouTube secret keys in Render only.
+
+6. Optional: `AI_USER_DAILY_LIMIT=10` (default) per signed-in user, and `AI_ALLOWED_EMAILS` (comma-separated Google email addresses) to limit AI/video API access to selected people. Leave the latter unset if you want all signed-in Google users to access the AI. The shared `AI_DAILY_LIMIT=30` default applies across all students, not per account. Requests are also throttled and there is no paid fallback. In-memory app rate counters reset on server restart; provider quotas are the final safety limit. Free services may sleep or throttle.
+7. Save and redeploy. Open the Render URL, then Settings → Account → Continue with Google. **Once Firebase is configured the written reviewer is open to guests; the old shared HTTP Basic password gate is removed.** AI and optional YouTube search require a verified Google account (and any configured allowlist). The backend verifies signed Firebase ID tokens. Guests use local storage and offline tutor notes. You may remove SITE_PASSWORD later if desired; keeping it is harmless.
+8. Test: sign in using your own Google account, answer a practice item, wait for the “Progress synced” status in Settings, then use a different browser to sign into the same account. Verify progress is restored. Sign out and test a different Google account (no shared progress). Try the AI tutor after signing in. A separate browser guest should not be able to call the AI endpoint. If the popup fails, check Authorized domains, Google provider, browser pop-up settings and Render logs. If progress doesn't sync, check the Firestore database/rules, then click Sync now. Do not share secrets in screenshots.
+
+## 3. Account behavior
+
+- Old guest progress remains in the same browser. On first login to a new empty account, choose Copy progress if prompted. If you skip that step, you can export guest progress, sign in, and import it into the account (replaces the current account snapshot after confirmation). Signed-in accounts have separate browser caches and one private Firestore document. Quiz history, completed lessons, bookmarks, flashcards, saved videos/notes, preferences and active sessions are included. Tutor conversations are session-only and not synced.
+- Progress auto-saves to the device and syncs after a short delay. In Settings, use Sync now to fetch or upload progress. Close one device before studying on another, or sync before switching. Concurrent edits are not automatically merged; if the remote revision changes while local changes are pending, sync pauses and asks you to choose which copy to keep. Export a backup before resolving. Unsent local changes remain on that device. There is a size limit of 850 KB for the cloud snapshot; large progress histories can still be exported locally. Use a personal browser or clear site data after signing out on shared devices if you do not want local caches retained.
+- Reset all progress is destructive and can sync the reset to the account. No silent automatic replacement on sync conflict.
+- Chat sends with Enter; Shift+Enter creates a new line. The Send button remains available on touchscreens. Messages animate only when newly appended. Thinking animation and scrolling respect reduced-motion settings. MathJax and safe Markdown are preserved. Animation is not token streaming; the whole AI response arrives before being animated.
+
+## 4. Reminders
+
+Settings → Study reminders → Remind me while studying (opt-in). Daily times in Asia/Manila: 9:00 AM, 12:00 PM, 3:00 PM, 5:30 PM, 8:00 PM. The site shows a centered reminder within five minutes of each time when an active tab is visible, with no interruption during exams or while a dialog is open. Missed slots are skipped, not queued. They stop after the selected exam date. The website cannot reliably notify when closed or asleep. For reminders outside the website, use Add schedule to calendar to download the recurring .ics file (five events, with alarms, through the selected exam date). Import it once into your chosen calendar (Google Calendar on desktop: Settings → Import & export → Import), and verify notification settings on each device. Calendar clients differ in importing alarm settings; manually enable notifications on the five series if necessary. Remove old series before importing a replacement schedule to prevent duplicates.
+
+## 5. Developer notes and validation
+
+Firebase Web SDK v12.5.0 is fetched from Google's CDN when accounts are enabled; no Firebase code runs in legacy mode beyond the config check. `firestore.rules` must be published manually. Server token verification uses google-auth with the configured Firebase project audience, issuer and Google sign-in provider; Google ID tokens are not accepted in place of Firebase ID tokens. All secret API requests remain server-side. Account data is sent to Firestore; chat requests are separately sent to Groq as before. Hosting uses existing free plans; Firebase Spark has quotas, and shared free AI availability cannot be guaranteed for many users.
+
+Browser tests use simulated Firebase/Groq because live accounts and direct navigation are unavailable in the test environment. Actual OAuth sign-in, Firestore security rule deployment, actual cloud sync between devices and live Groq calls require owner verification. The calendar reminder file is generated client-side, not a background web push service. No account or notification service has been created on your behalf.
+
+References: https://firebase.google.com/docs/auth/web/google-signin · https://firebase.google.com/docs/projects/billing/firebase-pricing-plans · https://firebase.google.com/docs/auth/admin/verify-id-tokens
