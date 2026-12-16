@@ -8,7 +8,7 @@
   const metaFor=uid=>keyFor(uid)+':sync';
   function getLocal(key){try{return JSON.parse(localStorage.getItem(key));}catch(e){return null;}}
   function putLocal(key,value){try{localStorage.setItem(key,JSON.stringify(value));return true;}catch(e){return false;}}
-  function hasProgress(x){return !!(x&&(x.history?.length||x.results?.length||x.session||Object.values(x.read||{}).some(Boolean)||Object.values(x.bookmarks||{}).some(Boolean)||Object.keys(x.flash||{}).length||x.videoLibrary?.items?.length||x.videoLibrary?.creators?.length));}
+  function hasProgress(x){return !!(x&&(x.history?.length||x.results?.length||x.session||Object.values(x.read||{}).some(Boolean)||Object.values(x.bookmarks||{}).some(Boolean)||Object.keys(x.flash||{}).length||x.customCards?.length||x.videoLibrary?.items?.length||x.videoLibrary?.creators?.length));}
   function label(){const button=$('accountbtn');if(button){button.hidden=!A.enabled;button.disabled=!!S.session||A.loading;if(A.user)button.textContent='Account';else button.innerHTML=GOOGLE_MARK+'Sign in';}const status=$('account-sync-status');if(status)status.textContent=A.status;}
   function setStatus(text){A.status=text;label();}
   function refreshSettings(){label();if(page==='settings')render();}
@@ -16,7 +16,7 @@
   function snapshot(){return JSON.stringify(S);}
   function ref(){return A.api.doc(A.db,'progress',A.user.uid);}
   function readCloud(doc){if(!doc.exists())return {revision:0,state:null};const x=doc.data();if(!Number.isInteger(x.revision)||x.revision<1||typeof x.snapshot!=='string')throw Error('Invalid saved progress');const obj=JSON.parse(x.snapshot);if(!obj||!Array.isArray(obj.history)||!Array.isArray(obj.results))throw Error('Invalid saved progress');return {revision:x.revision,state:normalizeState(obj,true)};}
-  function installState(state){S=state;activeStorageKey=A.user?keyFor(A.user.uid):KEY;putLocal(activeStorageKey,S);lastResult=null;flashID=null;flashReveal=false;lessonId=null;filter='All';search='';quizToolsOpen=false;page=S.session?'session':'home';applyTheme();render();label();}
+  function installState(state){S=state;activeStorageKey=A.user?keyFor(A.user.uid):KEY;putLocal(activeStorageKey,S);lastResult=null;flashID=null;flashReveal=false;flashSkipped=new Set();flashCount=0;flashTopic='All';flashSubject='All';lessonId=null;filter='All';search='';quizToolsOpen=false;page=S.session?'session':'home';applyTheme();render();label();}
   function cloudPayload(){const data=snapshot();if(new TextEncoder().encode(data).length>850000)throw Error('Progress too large');return data;}
   function queue(){if(!A.user)return;A.dirty=true;A.version++;metadata();if(A.conflict){setStatus('Sync paused · choose which progress to keep');return;}if(!A.ready){setStatus('Saved on this device · waiting for connection');return;}setStatus('Saving progress…');clearTimeout(A.timer);A.timer=setTimeout(()=>sync(false),1400);}
   window.queueCloudSave=queue;window.updateAccountButton=label;

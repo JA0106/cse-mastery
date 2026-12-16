@@ -1,3 +1,28 @@
+# CSE Mastery 2.0 — Mastery update
+
+## Update your existing Render deployment
+
+1. Export study progress in Settings before updating. Keep your existing URL.
+2. Extract this ZIP. Upload all six files at the root of your existing GitHub repository, replacing matching files. Keep your existing mathjax.js, requirements.txt, firestore.rules and render.yaml. Do not upload the ZIP itself.
+3. Commit changes; Render should automatically deploy. Otherwise choose Manual Deploy → Deploy latest commit.
+4. Keep Firebase, Groq, YouTube and Render environment variables unchanged. No new paid services or security rules are required. Your existing Gmail reminder script is unchanged.
+5. Test sign-in, cloud sync, the AI tutor, topic practice, and a mock on your deployed site. If a cached interface appears, hard refresh. If progress is missing, check the signed-in account and backup before importing. Do not reset progress to troubleshoot.
+
+### Version 2.0 changes
+
+- 29 topic pages, 1,292 study questions, 700 flashcards, and five separate 150-item mock forms (750 reserved items). Prior question IDs are preserved. Study data includes topic guidance and numerical equation translation, plus 20 dedicated translation questions.
+- Guided practice records assistance. Independent topic assessment requires at least 90%; mastery also requires a retention assessment at least 24 hours later. New items are preferred, but some items may recur. These are training metrics, not official CSC scores.
+- Five-option mock questions, 190-minute countdown, no in-exam hints, a printable booklet/answer sheet, and a simulated weighted report (Verbal 30%, Numerical 30%, Analytical 35%, General Information 5%). Exact 2027 subject weights, difficulty and official raw-score conversion are not verified. Practice allocations are 50/40/40/20 verbal/analytical/numerical/general. The 20-item descriptive questionnaire is not simulated.
+- No exact duplicate mock prompts or exact overlap with practice prompts. Some questions reuse underlying templates or concepts. Cards have unique fronts but some test the same concept. The bank has not had an independent academic review.
+- AI tutor removes exact repeated paragraphs/blocks, supports math fences, and prompts for explicit fractions. It cannot reliably repair an ambiguous number string when the AI has omitted fraction separators. Live responses can still be incorrect; use verified lessons and answer explanations.
+- Existing local and Google progress, reminders, videos, Quiet Yellow UI, and free-tier AI configuration are retained. Tutor chat remains session-only. Existing exam history may have a different subject distribution; its weighted estimate is not directly comparable.
+
+### Validation
+
+Structural tests confirmed counts, answer indices, unique IDs, distinct mock prompts and five options per new mock item. Simulated in-page Chromium tests covered topic navigation, hints, assisted-answer storage, mastery and retention, card scheduling, five-choice mock answers, timer initialization, simulated saved-state restoration, weighted scoring, Markdown, math fallback and keyboard shortcuts. Real reload, OAuth, Firestore and Groq requests were not verified in this environment. Direct navigation was blocked; browser tests used injected test data and simulated endpoints.
+
+The older setup guide below is retained for recovery and reference. Its original reminder and version descriptions may be superseded by the later sections and this release.
+
 # CSE Mastery — Accounts & Study Reminders
 
 This is a complete replacement package for the hosted CSE Mastery site. It retains the Quiet Yellow UI, local reviewer, video library, Groq AI, MathJax, and dialogs. Upload all files at the repository root, not the ZIP itself. Do not upload secrets or change existing Groq credentials. Export your browser progress before updating (Settings → Export progress). Keep the same Render URL.
