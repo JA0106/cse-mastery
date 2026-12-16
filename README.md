@@ -1,3 +1,17 @@
+# CSE Mastery 2.1 update
+
+Export your progress first. Replace all six files in the repository root and redeploy. Keep existing mathjax.js, requirements.txt, render.yaml, and Firebase settings/rules.
+
+Notebook: up to 12 notes, compact vector strokes, approximately 130,000 serialized characters total; shares the existing progress snapshot and its 850 KB sync limit. Export important notes separately. Pointer pressure depends on hardware/browser. Hidden during independent assessments.
+
+Math: visually hide MathJax assistive MathML, preserving accessibility; adjacent duplicate formula handling and plain text fallback.
+
+Flashcards: randomized eligible selection without repeats within a session; due dates retained.
+
+Words to operations: 15 phrase guides and 16 additional questions. Shortcut examples independently written; creator links are related learning resources, not claims of exact transcription or endorsement.
+
+Tests: Chromium in-page harness verified MathJax duplication fix, mouse drawing, note tabs, state normalization, 20 distinct random cards, word matching, exam lockout, tablet viewport. Live Firebase/Groq and physical Apple Pencil not tested.
+
 # CSE Mastery 2.0 — Mastery update
 
 ## Update your existing Render deployment
