@@ -1,5 +1,5 @@
 """CSE Mastery WSGI service. Optional Firebase Google accounts; legacy private mode otherwise."""
-import base64, hmac, html, json, os, pathlib, re, threading, time, logging
+import base64, gzip, hmac, html, json, os, pathlib, re, threading, time, logging
 import urllib.request, urllib.error, urllib.parse
 from collections import deque
 ROOT = pathlib.Path(__file__).resolve().parent
@@ -8,6 +8,12 @@ LESSONS = {x['id']:x for x in DATA['lessons']}
 INDEX = (ROOT/'index.html').read_bytes()
 MATH = (ROOT/'mathjax.js').read_bytes()
 ACCOUNTS = (ROOT/'accounts.js').read_bytes()
+# Compress static assets once, not per request. Keep HTML and authenticated responses uncached.
+STATIC = {name: (body, gzip.compress(body, compresslevel=5, mtime=0), mime) for name, body, mime in (
+    ('/index.html', INDEX, 'text/html; charset=utf-8'),
+    ('/mathjax.js', MATH, 'application/javascript; charset=utf-8'),
+    ('/accounts.js', ACCOUNTS, 'application/javascript; charset=utf-8'),
+)}
 CONFIG = {}
 if os.environ.get('FIREBASE_CONFIG','').strip():
     raw = json.loads(os.environ['FIREBASE_CONFIG'])
@@ -41,6 +47,23 @@ def response(start, status, obj, extra=(), content_type=None):
     body = obj if isinstance(obj,bytes) else json.dumps(obj,ensure_ascii=False).encode()
     headers=[('Content-Type',content_type or ('text/html; charset=utf-8' if isinstance(obj,bytes) else 'application/json; charset=utf-8')),('Content-Length',str(len(body))),('Cache-Control','no-store'),('X-Content-Type-Options','nosniff'),('X-Frame-Options','DENY'),('Referrer-Policy','strict-origin-when-cross-origin'),('Content-Security-Policy',"frame-ancestors 'none'; base-uri 'none'; object-src 'none'"),*extra]
     start(status,headers); return [body]
+
+def static_response(env, start, path):
+    raw, compressed, mime = STATIC[path]
+    accepted = {}
+    for part in env.get('HTTP_ACCEPT_ENCODING', '').lower().split(','):
+        name, *params = part.strip().split(';')
+        q = 1.0
+        for param in params:
+            if param.strip().startswith('q='):
+                try: q = float(param.strip()[2:])
+                except ValueError: q = 0.0
+        accepted[name] = q
+    use_gzip = accepted.get('gzip', accepted.get('*', 0)) > 0
+    extra = [('Vary', 'Accept-Encoding')]
+    if use_gzip:
+        extra.append(('Content-Encoding', 'gzip'))
+    return response(start, '200 OK', compressed if use_gzip else raw, extra, content_type=mime)
 
 def authorized(env):
     try:
@@ -124,9 +147,8 @@ def application(env,start):
     if path=='/health' and method=='GET':return reply('200 OK',{'ok':True})
     if not CONFIG and not authorized(env):return reply('401 Unauthorized',{'error':'Sign in as student.'},[('WWW-Authenticate','Basic realm="CSE Mastery", charset="UTF-8"')])
     if method=='GET':
-        if path in ('/','/index.html'):return reply('200 OK',INDEX)
-        if path=='/mathjax.js':return response(start,'200 OK',MATH,content_type='application/javascript; charset=utf-8')
-        if path=='/accounts.js':return response(start,'200 OK',ACCOUNTS,content_type='application/javascript; charset=utf-8')
+        if path=='/':return static_response(env,start,'/index.html')
+        if path in STATIC:return static_response(env,start,path)
         if path=='/api/config':return reply('200 OK',{'firebase':CONFIG or None})
         if path=='/api/status':
             user=identity(env)
