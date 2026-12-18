@@ -5,7 +5,13 @@ from collections import deque
 ROOT = pathlib.Path(__file__).resolve().parent
 DATA = json.loads((ROOT/'data.json').read_text(encoding='utf-8'))
 LESSONS = {x['id']:x for x in DATA['lessons']}
-INDEX = (ROOT/'index.html').read_bytes()
+# Keep the standalone HTML intact; serve a smaller shell with versioned reviewer data.
+BANK = ('window.__CSE_DATA__='+json.dumps(DATA,ensure_ascii=True,separators=(',',':'))+';').encode()
+BANK_PATH = '/reviewer-'+hashlib.sha256(BANK).hexdigest()[:24]+'.js'
+INDEX_TEXT = (ROOT/'template.html').read_text(encoding='utf-8')
+INDEX_TEXT = INDEX_TEXT.replace('<script id="content" type="application/json">__DATA__</script>', '<script src="'+BANK_PATH+'"></script>')
+INDEX_TEXT = INDEX_TEXT.replace("JSON.parse(document.getElementById('content').textContent)", "window.__CSE_DATA__")
+INDEX = INDEX_TEXT.encode('utf-8')
 MATH = (ROOT/'mathjax.js').read_bytes()
 ACCOUNTS = (ROOT/'accounts.js').read_bytes()
 WORKER = (ROOT/'sw.js').read_bytes()
@@ -15,6 +21,7 @@ STATIC = {name: (body, gzip.compress(body, compresslevel=5, mtime=0), mime) for 
     ('/mathjax.js', MATH, 'application/javascript; charset=utf-8'),
     ('/accounts.js', ACCOUNTS, 'application/javascript; charset=utf-8'),
     ('/sw.js', WORKER, 'application/javascript; charset=utf-8'),
+    (BANK_PATH, BANK, 'application/javascript; charset=utf-8'),
 )}
 STATIC_TAGS = {name: tuple('"'+hashlib.sha256(body).hexdigest()+'"' for body in values[:2]) for name, values in STATIC.items()}
 CONFIG = {}
@@ -72,7 +79,7 @@ def static_response(env, start, path):
             start('304 Not Modified', [('ETag', tag), ('Vary', 'Accept-Encoding'), ('Cache-Control', 'private, no-cache')]); return []
     if use_gzip:
         extra.append(('Content-Encoding', 'gzip'))
-    return response(start, '200 OK', compressed if use_gzip else raw, extra, content_type=mime, cache='private, no-cache' if path!='/index.html' else 'no-store')
+    return response(start, '200 OK', compressed if use_gzip else raw, extra, content_type=mime, cache=('private, max-age=31536000, immutable' if path==BANK_PATH else 'private, no-cache' if path!='/index.html' else 'no-store'))
 
 def authorized(env):
     try:
