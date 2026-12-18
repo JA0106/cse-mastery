@@ -1,0 +1,4 @@
+const CACHE='cse-offline-v1';
+self.addEventListener('install',e=>e.waitUntil((async()=>{const c=await caches.open(CACHE);await c.addAll(['/','/accounts.js']);await self.skipWaiting();})()));
+self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const k of await caches.keys())if(k.startsWith('cse-offline-')&&k!==CACHE)await caches.delete(k);await self.clients.claim();})()));
+self.addEventListener('fetch',e=>{const r=e.request,u=new URL(r.url);if(r.method!=='GET'||u.origin!==self.location.origin||!['/','/index.html','/accounts.js','/mathjax.js'].includes(u.pathname))return;e.respondWith((async()=>{const c=await caches.open(CACHE),key=u.pathname==='/index.html'?'/':u.pathname;try{const res=await fetch(r);if(res.ok&&res.headers.get('X-CSE-Offline')==='public')await c.put(key,res.clone());return res;}catch(err){return await c.match(key)||new Response('Connect to the internet to load CSE Mastery.',{status:503,headers:{'Content-Type':'text/plain'}});}})());});

@@ -8,11 +8,13 @@ LESSONS = {x['id']:x for x in DATA['lessons']}
 INDEX = (ROOT/'index.html').read_bytes()
 MATH = (ROOT/'mathjax.js').read_bytes()
 ACCOUNTS = (ROOT/'accounts.js').read_bytes()
+WORKER = (ROOT/'sw.js').read_bytes()
 # Compress static assets once, not per request. Keep HTML and authenticated responses uncached.
 STATIC = {name: (body, gzip.compress(body, compresslevel=5, mtime=0), mime) for name, body, mime in (
     ('/index.html', INDEX, 'text/html; charset=utf-8'),
     ('/mathjax.js', MATH, 'application/javascript; charset=utf-8'),
     ('/accounts.js', ACCOUNTS, 'application/javascript; charset=utf-8'),
+    ('/sw.js', WORKER, 'application/javascript; charset=utf-8'),
 )}
 STATIC_TAGS = {name: tuple('"'+hashlib.sha256(body).hexdigest()+'"' for body in values[:2]) for name, values in STATIC.items()}
 CONFIG = {}
@@ -62,6 +64,7 @@ def static_response(env, start, path):
         accepted[name] = q
     use_gzip = accepted.get('gzip', accepted.get('*', 0)) > 0
     extra = [('Vary', 'Accept-Encoding')]
+    if CONFIG and path != '/sw.js':extra.append(('X-CSE-Offline','public'))
     if path != '/index.html':
         tag = STATIC_TAGS[path][int(use_gzip)]
         extra.append(('ETag', tag))
@@ -164,6 +167,7 @@ def application(env,start):
     if not CONFIG and not authorized(env):return reply('401 Unauthorized',{'error':'Sign in as student.'},[('WWW-Authenticate','Basic realm="CSE Mastery", charset="UTF-8"')])
     if method=='GET':
         if path=='/':return static_response(env,start,'/index.html')
+        if path=='/sw.js' and not CONFIG:return reply('404 Not Found',{'error':'Not found'})
         if path in STATIC:return static_response(env,start,path)
         if path=='/api/config':return reply('200 OK',{'firebase':CONFIG or None})
         if path=='/api/status':
