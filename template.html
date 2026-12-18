@@ -437,6 +437,38 @@ body:not(.focus):not(.tutor-view).menu-open #navmobile{opacity:1;visibility:visi
 #scratch-panel #scratch-status{font-size:9px;padding:0 20px 6px;line-height:1.2}
 }
 @media(max-width:340px){#scratch-panel .scratch-palette{flex-wrap:wrap}#scratch-panel .scratch-width{max-width:none} }
+
+/* Phone screenshot refinement: compact notebook chrome and persistent editor tools */
+@media(max-width:650px){
+#notebook-panel{padding:0!important;gap:0;border-radius:18px}
+#notebook-panel .nb-header{min-height:54px;padding:12px 22px 0 14px;margin:0;gap:0;border-bottom:1px solid var(--line)}
+#notebook-panel .nb-header .nb-toolgroup{gap:0}
+#notebook-panel .nb-header .btn{min-width:44px;min-height:44px;padding:5px}
+#notebook-panel #nb-fixed-actions{padding:0 10px;min-height:44px;gap:0}
+#notebook-panel #nb-editor:not([hidden]){padding:8px 14px 6px;gap:3px;overflow:hidden;min-height:0}
+#notebook-panel #nb-editor .nb-meta{gap:0;flex:none}
+#notebook-panel #nb-title{font-size:22px!important;min-height:36px;padding:3px 0}
+#notebook-panel #nb-name{font-size:16px;min-height:32px;padding:2px 0}
+#notebook-panel #nb-motivation{font-size:11px;line-height:1.4;margin:2px 0 4px;flex:none}
+#notebook-panel #nb-typing{flex:1 1 0;min-height:48px;overflow:hidden}
+#notebook-panel #nb-text{height:100%;min-height:0;flex:1;resize:none;padding:4px 0;font-size:16px;line-height:1.5}
+#notebook-panel .nb-format-bar{margin:0;padding:0;gap:0;flex:none}
+#notebook-panel .nb-format-bar .btn,#notebook-panel .nb-format-bar summary{min-height:44px}
+#notebook-panel .nb-footer{min-height:36px;padding:0;gap:5px;font-size:10px}
+#notebook-panel .nb-footer .nb-small{font-size:10px}
+#notebook-panel #nb-library:not([hidden]){display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden;padding:8px 14px;gap:6px}
+#notebook-panel #nb-search{min-height:40px;padding:7px 10px;font-size:16px;flex:none}
+#notebook-panel .nb-library-tools{display:flex;align-items:center;justify-content:space-between;gap:4px;flex:none}
+#notebook-panel #nb-sort{font-size:13px;min-height:36px;padding:4px 8px;width:auto}
+#notebook-panel #nb-tabs{flex:1 1 0;min-height:0;overflow:auto;scrollbar-width:thin;gap:2px}
+#notebook-panel #nb-tabs button{padding:9px 10px;min-height:58px;border-radius:9px;text-align:left}
+#notebook-panel #nb-tabs button strong{font-size:15px}
+#notebook-panel #nb-tabs button small{font-size:12px;line-height:1.35}
+#notebook-panel .nb-create{min-height:44px;margin:0;flex:none}
+#notebook-panel .nb-library-more{flex:none;font-size:12px;margin:0}
+#notebook-panel .nb-library-more summary{min-height:32px;display:flex;align-items:center}
+#notebook-panel .nb-library-more[open]{max-height:100px;overflow:auto}
+}
 </style></head><body><a class="skip-study" href="#app" onclick="document.getElementById('app').focus();return false">Skip to study content</a><div class="shell"><aside class="sidebar"><div class="brand"><div class="logo" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="18" fill="#f5d46d"/><path d="M32 25c-7-5-15-6-22-3v24c7-3 15-2 22 3 7-5 15-6 22-3V22c-7-3-15-2-22 3v24" fill="none" stroke="#342b15" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M32 7l2.7 7.3L42 17l-7.3 2.7L32 27l-2.7-7.3L22 17l7.3-2.7z" fill="#342b15" stroke="#f5d46d" stroke-width="1.5" stroke-linejoin="round"/></svg></div><div><strong>CSE Mastery</strong><small>PROFESSIONAL · 2027</small></div></div><div class="navtitle">STUDY WORKSPACE</div><nav id="nav" class="nav" aria-label="Study navigation"></nav><button class="btn small mobile-menu" id="menubtn" aria-expanded="false" aria-controls="navmobile" onclick="toggleMenu()">Menu</button><nav id="navmobile" class="navmobile" aria-label="Study menu"></nav><footer>Independent practice resource.<br>Not affiliated with the CSC.</footer></aside><main class="main"><header class="topbar"><div><strong id="crumb">Overview</strong><br><small class="top-sub">Your quiet study space</small></div><div class="actions" style="margin:0"><button class="btn small" id="accountbtn" onclick="nav('settings')" hidden>Account</button><button class="btn small" id="focusbtn" onclick="toggleFocus()" aria-pressed="false">Focus mode</button><button class="btn small" id="theme" onclick="toggleTheme()">Dark mode</button></div></header><div class="wrap" id="app" tabindex="-1"></div></main></div><dialog id="study-dialog" class="study-dialog" aria-labelledby="dialog-title" aria-describedby="dialog-message"><div id="dialog-icon" class="dialog-icon" aria-hidden="true">i</div><h2 id="dialog-title"></h2><p id="dialog-message"></p><form method="dialog" class="actions"><button type="submit" class="btn" value="cancel" id="dialog-cancel">Cancel</button><button type="submit" class="btn primary" value="ok" id="dialog-ok">OK</button></form></dialog><script id="content" type="application/json">__DATA__</script><script>
 'use strict';
 const D=JSON.parse(document.getElementById('content').textContent), L=D.lessons,ALLQ=D.questions,Q=ALLQ.filter(q=>!q.mockForm), byId=Object.fromEntries(ALLQ.map(q=>[q.id,q])), byTopic=Object.fromEntries(L.map(l=>[l.id,l])), subjects=['Verbal','Numerical','Analytical','General'];
