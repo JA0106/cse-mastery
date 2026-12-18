@@ -1,5 +1,5 @@
 """CSE Mastery WSGI service. Optional Firebase Google accounts; legacy private mode otherwise."""
-import base64, gzip, hmac, html, json, os, pathlib, re, threading, time, logging
+import hashlib, base64, gzip, hmac, html, json, os, pathlib, re, threading, time, logging
 import urllib.request, urllib.error, urllib.parse
 from collections import deque
 ROOT = pathlib.Path(__file__).resolve().parent
@@ -61,9 +61,14 @@ def static_response(env, start, path):
         accepted[name] = q
     use_gzip = accepted.get('gzip', accepted.get('*', 0)) > 0
     extra = [('Vary', 'Accept-Encoding')]
+    if path != '/index.html':
+        tag = '"' + hashlib.sha256(compressed if use_gzip else raw).hexdigest() + '"'
+        extra.append(('ETag', tag))
+        if env.get('HTTP_IF_NONE_MATCH') == tag:
+            start('304 Not Modified', [('ETag', tag), ('Vary', 'Accept-Encoding'), ('Cache-Control', 'private, no-cache')]); return []
     if use_gzip:
         extra.append(('Content-Encoding', 'gzip'))
-    return response(start, '200 OK', compressed if use_gzip else raw, extra, content_type=mime, cache='private, max-age=3600' if path=='/mathjax.js' else 'no-store')
+    return response(start, '200 OK', compressed if use_gzip else raw, extra, content_type=mime, cache='private, no-cache' if path!='/index.html' else 'no-store')
 
 def authorized(env):
     try:
