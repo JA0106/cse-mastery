@@ -43,9 +43,9 @@ if not CONFIG and len(PASSWORD)<16: raise RuntimeError('Set SITE_PASSWORD to a u
 if not ORIGIN or not (ORIGIN.startswith('https://') or re.fullmatch(r'http://(?:127\.0\.0\.1|localhost):\d+',ORIGIN)):
     raise RuntimeError('Set SITE_ORIGIN to the exact HTTPS site origin (or use RENDER_EXTERNAL_URL).')
 
-def response(start, status, obj, extra=(), content_type=None):
+def response(start, status, obj, extra=(), content_type=None, cache='no-store'):
     body = obj if isinstance(obj,bytes) else json.dumps(obj,ensure_ascii=False).encode()
-    headers=[('Content-Type',content_type or ('text/html; charset=utf-8' if isinstance(obj,bytes) else 'application/json; charset=utf-8')),('Content-Length',str(len(body))),('Cache-Control','no-store'),('X-Content-Type-Options','nosniff'),('X-Frame-Options','DENY'),('Referrer-Policy','strict-origin-when-cross-origin'),('Content-Security-Policy',"frame-ancestors 'none'; base-uri 'none'; object-src 'none'"),*extra]
+    headers=[('Content-Type',content_type or ('text/html; charset=utf-8' if isinstance(obj,bytes) else 'application/json; charset=utf-8')),('Content-Length',str(len(body))),('Cache-Control',cache),('X-Content-Type-Options','nosniff'),('X-Frame-Options','DENY'),('Referrer-Policy','strict-origin-when-cross-origin'),('Content-Security-Policy',"frame-ancestors 'none'; base-uri 'none'; object-src 'none'"),*extra]
     start(status,headers); return [body]
 
 def static_response(env, start, path):
@@ -63,7 +63,7 @@ def static_response(env, start, path):
     extra = [('Vary', 'Accept-Encoding')]
     if use_gzip:
         extra.append(('Content-Encoding', 'gzip'))
-    return response(start, '200 OK', compressed if use_gzip else raw, extra, content_type=mime)
+    return response(start, '200 OK', compressed if use_gzip else raw, extra, content_type=mime, cache='private, max-age=3600' if path=='/mathjax.js' else 'no-store')
 
 def authorized(env):
     try:
