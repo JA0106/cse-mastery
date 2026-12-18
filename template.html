@@ -150,6 +150,63 @@ body.tutor-view{overflow:hidden;height:var(--tutor-height,100dvh)}body.tutor-vie
 @media(max-width:380px){.topbar .actions{flex:1 1 100%;justify-content:flex-start}.topbar .actions .btn{min-height:40px}}
 
 @media(max-width:650px){#nb-library button,#nb-editor>button{min-height:44px}#nb-library input,#nb-editor input,#nb-editor textarea{font-size:16px}#nb-library .nb-tabs button{white-space:normal;overflow-wrap:anywhere;text-align:left}}
+
+/* Adaptive study layout: persistent navigation, readable content, touch ergonomics. */
+@media screen{
+:root{--layout-gap:clamp(12px,1.6vw,24px);--layout-pad:clamp(16px,3vw,44px)}
+.wrap{padding-inline:var(--layout-pad)}
+.grid,.grid.four{gap:var(--layout-gap)}
+.card{min-width:0;overflow-wrap:anywhere}
+.row>*,.listrow>*,.actions>*,.hero>div{min-width:0}
+.option{align-items:flex-start;min-height:52px;overflow-wrap:anywhere}
+.option .letter{flex:0 0 29px}
+.option>span:last-child{min-width:0;flex:1}
+.option.selected{border-width:1px;box-shadow:inset 0 0 0 1px var(--accent);padding:13px}
+.qnav{grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:7px}
+.qnav button{min-height:44px}
+.filters .field{min-width:min(100%,150px)}
+.lesson-body img,.card img{max-width:100%;height:auto}
+.lesson-body pre,.card pre{max-width:100%;overflow:auto}
+#nb-tabs strong,#nb-tabs small{white-space:normal;overflow-wrap:anywhere}
+#nb-tabs button[aria-current=true]{background:var(--accent2)}
+@media(min-width:1100px){
+body:not(.focus) .shell{grid-template-columns:224px minmax(0,1fr)}
+body:not(.focus) .sidebar,body:not(.focus) .sidebar:hover,body:not(.focus) .sidebar:has(:focus-visible){width:224px;box-shadow:none;transition:none;padding:24px 14px}
+body:not(.focus) .sidebar .brand{width:auto}
+body:not(.focus) .sidebar .brand>div:not(.logo),body:not(.focus) .sidebar .navtitle,body:not(.focus) .sidebar .nav-label,body:not(.focus) .sidebar footer{opacity:1;pointer-events:auto}
+body:not(.focus) .sidebar .nav button{width:100%}
+}
+@media(min-width:651px) and (max-width:1099px){
+.wrap{padding-inline:clamp(18px,3vw,30px)}
+.grid.four{grid-template-columns:repeat(2,minmax(0,1fr))}
+.hero{gap:16px;padding:24px}
+.topbar{flex-wrap:wrap}
+.topbar .actions{min-width:0;flex-wrap:wrap}
+}
+@media(min-width:651px) and (max-width:1099px) and (pointer:coarse){
+body:not(.focus) .shell{grid-template-columns:170px minmax(0,1fr)}
+body:not(.focus) .sidebar{width:170px;padding:18px 8px;height:100dvh}
+body:not(.focus) .sidebar .nav button{min-height:48px;padding:9px 7px;gap:7px}
+body:not(.focus) .sidebar .nav-label{white-space:normal;font-size:13px}
+body:not(.focus) .sidebar .brand{gap:6px;padding-inline:0}
+body:not(.focus) .sidebar .brand strong{font-size:16px}
+}
+@media(max-width:650px){
+.wrap{padding-inline:clamp(12px,4vw,22px)}
+.hero{padding:clamp(16px,5vw,25px)}
+.hero h1{font-size:clamp(27px,7vw,34px)}
+.card,.quiz .card{padding:clamp(14px,4vw,20px)}
+.question{font-size:clamp(17px,4.5vw,20px)}
+.actions .btn,.filters input,.filters select{min-height:44px}
+input,select,textarea{font-size:16px}
+.listrow{flex-wrap:wrap}
+.listrow .name{flex-basis:55%}
+#mobile-tabs button{min-height:52px}
+#notebook-launch,#scratch-launch{max-width:calc(100vw - 16px)}
+}
+@media(max-width:360px){.grid.four{grid-template-columns:1fr}.home-progress{flex-wrap:wrap}.topbar .actions{justify-content:flex-start}.hero h1{font-size:27px}}
+@media(pointer:coarse){.btn,.option,.qnav button,.lessonlink{min-height:44px}.option{min-height:52px}#scratch-colors button{width:44px;height:44px}}
+}
 </style></head><body><a class="skip-study" href="#app" onclick="document.getElementById('app').focus();return false">Skip to study content</a><div class="shell"><aside class="sidebar"><div class="brand"><div class="logo" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="18" fill="#f5d46d"/><path d="M32 25c-7-5-15-6-22-3v24c7-3 15-2 22 3 7-5 15-6 22-3V22c-7-3-15-2-22 3v24" fill="none" stroke="#342b15" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M32 7l2.7 7.3L42 17l-7.3 2.7L32 27l-2.7-7.3L22 17l7.3-2.7z" fill="#342b15" stroke="#f5d46d" stroke-width="1.5" stroke-linejoin="round"/></svg></div><div><strong>CSE Mastery</strong><small>PROFESSIONAL · 2027</small></div></div><div class="navtitle">STUDY WORKSPACE</div><nav id="nav" class="nav" aria-label="Study navigation"></nav><button class="btn small mobile-menu" id="menubtn" aria-expanded="false" aria-controls="navmobile" onclick="toggleMenu()">Menu</button><nav id="navmobile" class="navmobile" aria-label="Study menu"></nav><footer>Independent practice resource.<br>Not affiliated with the CSC.</footer></aside><main class="main"><header class="topbar"><div><strong id="crumb">Overview</strong><br><small class="top-sub">Your quiet study space</small></div><div class="actions" style="margin:0"><button class="btn small" id="accountbtn" onclick="nav('settings')" hidden>Account</button><button class="btn small" id="focusbtn" onclick="toggleFocus()" aria-pressed="false">Focus mode</button><button class="btn small" id="theme" onclick="toggleTheme()">Dark mode</button></div></header><div class="wrap" id="app" tabindex="-1"></div></main></div><dialog id="study-dialog" class="study-dialog" aria-labelledby="dialog-title" aria-describedby="dialog-message"><div id="dialog-icon" class="dialog-icon" aria-hidden="true">i</div><h2 id="dialog-title"></h2><p id="dialog-message"></p><form method="dialog" class="actions"><button type="submit" class="btn" value="cancel" id="dialog-cancel">Cancel</button><button type="submit" class="btn primary" value="ok" id="dialog-ok">OK</button></form></dialog><script id="content" type="application/json">__DATA__</script><script>
 'use strict';
 const D=JSON.parse(document.getElementById('content').textContent), L=D.lessons,ALLQ=D.questions,Q=ALLQ.filter(q=>!q.mockForm), byId=Object.fromEntries(ALLQ.map(q=>[q.id,q])), byTopic=Object.fromEntries(L.map(l=>[l.id,l])), subjects=['Verbal','Numerical','Analytical','General'];
